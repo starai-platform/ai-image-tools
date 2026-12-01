@@ -53,3 +53,4 @@ env/
 .cache/
 temp/
 tmp/
+workshop_data/

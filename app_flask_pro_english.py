@@ -25,9 +25,11 @@ from urllib.parse import urlsplit
 from werkzeug.serving import make_server
 
 from image_presets import EditSettings, MAX_BRAND_TEXT, MAX_CUSTOM_REQUIREMENTS
+from workshop import workshop
 
 # ==================== Flask 应用初始化 ====================
 app = Flask(__name__)
+app.register_blueprint(workshop)
 CORS(app)
 app.config['UPLOAD_FOLDER'] = './uploads'
 app.config['OUTPUT_FOLDER'] = './output_main_webp'

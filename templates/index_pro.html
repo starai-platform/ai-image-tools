@@ -1,751 +1,661 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>主图工作台</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='workbench.css') }}">
-</head>
-<body>
-    <div class="shell">
-        <aside class="sidebar">
-            <div class="brand"><span class="brand-mark" aria-hidden="true"></span>主图工作台</div>
-            <nav class="sidebar-nav" aria-label="工作台导航">
-                <button type="button" class="nav-button active" id="navFolder" aria-controls="folder" aria-current="page" onclick="switchTab('folder', this)">
-                    <span class="nav-icon" aria-hidden="true">▦</span>批量工作台
-                </button>
-                <button type="button" class="nav-button" id="navMonitor" aria-controls="monitor" onclick="switchTab('monitor', this)">
-                    <span class="nav-icon" aria-hidden="true">◷</span>任务监控
-                </button>
-                <button type="button" class="nav-button" id="navPreview" aria-controls="preview" onclick="switchTab('preview', this)">
-                    <span class="nav-icon" aria-hidden="true">▧</span>成品预览
-                </button>
-                <button type="button" class="nav-button" id="navConfig" aria-controls="config" onclick="switchTab('config', this)">
-                    <span class="nav-icon" aria-hidden="true">⚙</span>API 设置
-                </button>
-            </nav>
-            <button type="button" class="sidebar-reset" onclick="clearAll()">
-                <span class="nav-icon" aria-hidden="true">↺</span>清空当前会话
-            </button>
-        </aside>
-
-        <main class="content">
-            <section id="folder" class="tab-content active" aria-labelledby="workbenchTitle">
-                <header class="hero">
-                    <div class="hero-copy">
-                        <h1 id="workbenchTitle">电商主图工作台</h1>
-                        <p>从素材扫描、试跑到批量重绘，在同一个工作区完成。</p>
-                        <span class="hero-format">1024 × 1024 · WebP</span>
-                    </div>
-                </header>
-
-                <div id="folderAlert"></div>
-                <div class="workbench">
-                    <div class="stack">
-                        <section class="panel" aria-labelledby="sourceHeading">
-                            <div class="panel-heading"><h2 id="sourceHeading">源素材</h2></div>
-                            <div class="field">
-                                <label for="folderPath">源文件夹路径</label>
-                                <div class="source-row">
-                                    <input type="text" id="folderPath" value="./raw_images" placeholder="输入或粘贴文件夹路径" spellcheck="false" aria-describedby="sourceHint">
-                                    {% if local_folder_picker %}
-                                    <button type="button" class="button secondary" id="browseSourceFolder" onclick="pickSourceFolder()">浏览文件夹…</button>
-                                    {% endif %}
-                                    <button type="button" class="button primary" onclick="scanFolder()">扫描文件夹</button>
-                                </div>
-                                <p class="field-hint" id="sourceHint">
-                                    {% if local_folder_picker %}请选择自有或授权素材，支持中文路径。{% else %}请输入服务器可访问的目录路径，支持中文和空格。{% endif %}
-                                </p>
-                            </div>
-                            <p class="folder-info" id="folderInfo" hidden>已找到 <span id="imageCount">0</span> 张图片</p>
-                            <div class="folder-tree" id="folderTree" hidden></div>
-                        </section>
-
-                        <section class="panel" aria-labelledby="requirementsHeading">
-                            <div class="panel-heading">
-                                <h2 id="requirementsHeading">出图要求</h2>
-                                <button type="button" class="button subtle" onclick="resetFolder()">重置输入</button>
-                            </div>
-                            <div class="field-grid">
-                                <div class="field-grid split">
-                                    <div class="field">
-                                        <label for="editPreset">出图预设</label>
-                                        <select id="editPreset" aria-describedby="presetHint">
-                                            <option value="standard">标准主图</option>
-                                            <option value="packaging">品牌棚拍 · 保留包装信息</option>
-                                            <option value="custom">完全自定义</option>
-                                        </select>
-                                        <p class="field-hint" id="presetHint">沿用产品主图风格，根据文件名识别口味。</p>
-                                    </div>
-                                    <div class="field">
-                                        <label for="brandText">品牌 / 型号原文 <small>选填</small></label>
-                                        <input type="text" id="brandText" maxlength="{{ max_brand_text }}" placeholder="填写包装上的准确拼写">
-                                    </div>
-                                </div>
-                                <div class="field">
-                                    <label for="customRequirements">自定义要求</label>
-                                    <textarea id="customRequirements" maxlength="{{ max_custom_requirements }}" rows="3"
-                                        aria-describedby="requirementsHint" placeholder="例如：低饱和暖灰背景，柔和侧光，标签清晰可读。"></textarea>
-                                    <p class="field-hint" id="requirementsHint">整批图片共用。试跑后可放大核对品牌、规格和警示文字。</p>
-                                </div>
-                            </div>
-                        </section>
-
-                        <details class="panel output-settings">
-                            <summary class="panel-summary">输出设置</summary>
-                            <div class="field-grid">
-                                <div class="field-grid split">
-                                    <div class="field">
-                                        <label for="outputDir">输出目录</label>
-                                        <input type="text" id="outputDir" value="./output_main_webp" spellcheck="false">
-                                    </div>
-                                    <div class="field">
-                                        <label for="skipHumanDir">真人图隔离目录</label>
-                                        <input type="text" id="skipHumanDir" value="./skipped_human" spellcheck="false">
-                                    </div>
-                                </div>
-                                <label class="checkbox"><input type="checkbox" id="skipHumanImages" checked>隔离真人模特图</label>
-                                <p class="field-hint">结果保留源目录的子文件夹结构。</p>
-                            </div>
-                        </details>
-                    </div>
-
-                    <div class="stack">
-                        <section class="panel summary-panel" aria-labelledby="runHeading">
-                            <div class="panel-heading"><h2 id="runHeading">运行概览</h2></div>
-                            <div class="summary-metrics">
-                                <div class="summary-metric"><span class="metric-label">已扫描</span><strong class="metric-value" id="pendingCount">0</strong></div>
-                                <div class="summary-metric"><span class="metric-label">成功</span><strong class="metric-value success" id="successCount">0</strong></div>
-                                <div class="summary-metric"><span class="metric-label">失败</span><strong class="metric-value error" id="failedCount">0</strong></div>
-                                <div class="summary-metric"><span class="metric-label">跳过</span><strong class="metric-value" id="skippedCount">0</strong></div>
-                            </div>
-                            <p class="progress-label" id="progressText" role="status">准备就绪</p>
-                            <div class="progress-bar" id="progressBar" role="progressbar" aria-label="任务进度" aria-valuenow="0"><div class="progress-fill" id="progressFill"></div></div>
-                            <p class="task-output" id="taskOutput"></p>
-                            <div class="run-actions">
-                                <button type="button" class="button primary" id="startBatch" onclick="startProcessing()">开始批量处理</button>
-                                <button type="button" class="button secondary" id="startSample" onclick="startProcessing(true)">试跑首张</button>
-                            </div>
-                        </section>
-
-                        <section class="panel" aria-labelledby="logsHeading">
-                            <div class="panel-heading"><h2 id="logsHeading">处理日志</h2></div>
-                            <div class="logs-container" id="folderLogs">
-                                <p class="empty-text">任务提交后，日志会显示在这里。</p>
-                            </div>
-                        </section>
-                    </div>
-                </div>
-            </section>
-
-            <section id="monitor" class="tab-content" aria-labelledby="monitorTitle">
-                <header class="page-header">
-                    <h1 id="monitorTitle">任务监控</h1>
-                    <p>查看当前批次的处理结果和重绘费用估算。</p>
-                </header>
-                <div class="monitor-metrics">
-                    <div class="panel"><span class="metric-label">成功</span><strong class="metric-value success" id="monitorSuccess">0</strong></div>
-                    <div class="panel"><span class="metric-label">失败</span><strong class="metric-value error" id="monitorFailed">0</strong></div>
-                    <div class="panel"><span class="metric-label">跳过</span><strong class="metric-value" id="monitorSkipped">0</strong></div>
-                    <div class="panel"><span class="metric-label">拦截</span><strong class="metric-value warning" id="monitorBlocked">0</strong></div>
-                </div>
-                <div class="settings-grid">
-                    <section class="panel" aria-labelledby="distributionHeading">
-                        <div class="panel-heading">
-                            <h2 id="distributionHeading">结果分布</h2>
-                            <button type="button" class="button subtle" onclick="refreshStats()">刷新统计</button>
-                        </div>
-                        <div class="distribution" aria-hidden="true">
-                            <span class="success" data-distribution="SUCCESS"></span>
-                            <span class="error" data-distribution="FAILED"></span>
-                            <span class="skipped" data-distribution="SKIPPED"></span>
-                            <span class="blocked" data-distribution="BLOCKED"></span>
-                        </div>
-                        <div class="legend" aria-hidden="true">
-                            <span class="success">成功</span><span class="error">失败</span>
-                            <span class="skipped">跳过</span><span class="blocked">拦截</span>
-                        </div>
-                    </section>
-                    <section class="panel" aria-labelledby="summaryHeading">
-                        <div class="panel-heading"><h2 id="summaryHeading">任务汇总</h2></div>
-                        <dl class="stat-list">
-                            <div><dt>已处理</dt><dd id="totalProcessed">0</dd></div>
-                            <div><dt>成功率</dt><dd id="successRate">—</dd></div>
-                            <div><dt>重绘费用估算</dt><dd id="totalCost">$0.00</dd></div>
-                        </dl>
-                        <p class="field-hint">每张成功重绘按 $0.04 估算，分类另计。</p>
-                    </section>
-                </div>
-            </section>
-
-            <section id="preview" class="tab-content" aria-labelledby="previewTitle">
-                <header class="page-header">
-                    <h1 id="previewTitle">成品预览</h1>
-                    <p>点击图片可打开原尺寸，核对包装、品牌及说明文字。</p>
-                </header>
-                <div class="panel">
-                    <div class="panel-heading">
-                        <div class="field filter-field">
-                            <label for="filterFolder">筛选文件夹</label>
-                            <select id="filterFolder" onchange="loadPreview()"><option value="">所有文件</option></select>
-                        </div>
-                    </div>
-                    <div id="previewContainer" class="preview-placeholder">提交任务后可在这里查看成品。</div>
-                </div>
-            </section>
-
-            <section id="config" class="tab-content" aria-labelledby="configTitle">
-                <header class="page-header">
-                    <h1 id="configTitle">API 设置</h1>
-                    <p>配置重绘服务、分类模型和并发数。</p>
-                </header>
-                <div id="configAlert"></div>
-                <div class="settings-grid">
-                    <section class="panel settings-panel" aria-labelledby="connectionHeading">
-                        <div class="panel-heading"><h2 id="connectionHeading">连接</h2></div>
-                        <div class="field-grid">
-                            <div class="field">
-                                <label for="apiKey">API Key</label>
-                                <input type="password" id="apiKey" placeholder="输入 API Key" autocomplete="off">
-                            </div>
-                            <div class="field">
-                                <label for="baseUrl">Base URL</label>
-                                <input type="text" id="baseUrl" placeholder="https://your-domain.com/v1" spellcheck="false">
-                            </div>
-                        </div>
-                        <button type="button" class="button secondary" onclick="verifyAndLoadModels()">验证并获取模型</button>
-                        <p class="field-hint" id="modelCount"></p>
-                    </section>
-                    <section class="panel settings-panel" aria-labelledby="modelsHeading">
-                        <div class="panel-heading"><h2 id="modelsHeading">模型与并发</h2></div>
-                        <div class="field-grid">
-                            <div class="field">
-                                <label for="visionModel">分类模型</label>
-                                <select id="visionModel"><option value="">验证连接后选择模型</option></select>
-                            </div>
-                            <div class="field">
-                                <label for="imageModel">重绘模型</label>
-                                <select id="imageModel"><option value="">验证连接后选择模型</option></select>
-                            </div>
-                            <div class="field">
-                                <label for="maxWorkers">并发数</label>
-                                <select id="maxWorkers">
-                                    <option value="1">1</option>
-                                    <option value="2">2</option>
-                                    <option value="3" selected>3</option>
-                                    <option value="5">5</option>
-                                    <option value="10">10</option>
-                                </select>
-                            </div>
-                        </div>
-                        <button type="button" class="button primary" onclick="saveConfig()">保存配置</button>
-                    </section>
-                </div>
-            </section>
-        </main>
+ <head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+  <title>
+   主图工作台
+  </title>
+  <link href="{{ url_for('static', filename='workbench.css') }}" rel="stylesheet"/>
+  <link href="/static/workshop.css" rel="stylesheet"/>
+ </head>
+ <body>
+  <div class="shell">
+   <aside class="sidebar">
+    <div class="brand">
+     <span aria-hidden="true" class="brand-mark">
+     </span>
+     主图工作台
     </div>
-
-    <script>
-        // 全局变量
-        let currentTaskId = null;
-        let currentConfig = {};
-        let scanResults = null;
-        let isProcessing = false;
-        const emptyTaskStats = {SUCCESS: 0, FAILED: 0, SKIPPED: 0, BLOCKED: 0};
-        const costPerRedraw = 0.04;
-
-        const presetHints = {
-            standard: '沿用产品主图风格，根据文件名识别口味。',
-            packaging: '用低饱和渐变、柔光和留白展现产品，优先保留包装上的品牌、型号、规格和警示。',
-            custom: '按本批次填写的要求设计画面，优先保留素材上的产品信息。',
-        };
-
-        async function requestJson(path, data) {
-            const options = data === undefined ? {} : {
-                method: 'POST',
-                headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify(data),
-            };
-            const response = await fetch(path, options);
-            const body = await response.json().catch(() => null);
-            if (!response.ok) {
-                throw Object.assign(new Error(body?.message || `请求失败（HTTP ${response.status}）`), {
-                    status: response.status,
-                });
-            }
-            return body;
-        }
-
-        // 初始化
-        document.addEventListener('DOMContentLoaded', () => {
-            loadConfig();
-            document.getElementById('editPreset').addEventListener('change', updatePresetHint);
-            document.getElementById('folderPath').addEventListener('input', clearFolderScan);
-        });
-
-        function updatePresetHint() {
-            const preset = document.getElementById('editPreset').value;
-            document.getElementById('presetHint').textContent = presetHints[preset];
-            document.getElementById('customRequirements').required = preset === 'custom';
-        }
-
-        function sourceFolderPath() {
-            const path = document.getElementById('folderPath').value.trim().replace(/^"(.*)"$/, '$1');
-            return /^[A-Za-z]:$/.test(path) ? path + '/' : path;
-        }
-
-        function clearFolderScan() {
-            scanResults = null;
-            document.getElementById('folderInfo').hidden = true;
-            document.getElementById('folderTree').hidden = true;
-            document.getElementById('pendingCount').textContent = '0';
-        }
-
-        async function pickSourceFolder() {
-            const button = document.getElementById('browseSourceFolder');
-            const initialPath = sourceFolderPath();
-            button.disabled = true;
-            button.textContent = '选择中…';
-            try {
-                const selection = await requestJson('/api/pick_source_folder', {folder_path: initialPath});
-                if (selection?.folder_path && selection.folder_path !== sourceFolderPath()) {
-                    document.getElementById('folderPath').value = selection.folder_path;
-                    clearFolderScan();
-                }
-            } catch (e) {
-                showAlert('folderAlert', e.message, 'error');
-            } finally {
-                button.disabled = false;
-                button.textContent = '浏览文件夹…';
-            }
-        }
-
-        function groupScannedImages(images) {
-            return images.reduce((folders, image) => {
-                const parts = image.rel_path.split(/[\\/]/);
-                const name = parts.pop();
-                const folder = parts.join('/') || '.';
-                if (!folders.has(folder)) folders.set(folder, []);
-                folders.get(folder).push(image.name || name);
-                return folders;
-            }, new Map());
-        }
-
-        // 加载配置
-        async function loadConfig() {
-            try {
-                currentConfig = await requestJson('/api/config');
-                document.getElementById('apiKey').value = currentConfig.api_key || '';
-                document.getElementById('baseUrl').value = currentConfig.base_url || '';
-                document.getElementById('visionModel').value = currentConfig.vision_model || 'gpt-4o-mini';
-                document.getElementById('imageModel').value = currentConfig.image_model || 'gpt-image-2.5-sunburst';
-                document.getElementById('maxWorkers').value = currentConfig.max_workers || 3;
-            } catch (e) {
-                console.error('加载配置失败', e);
-            }
-        }
-
-        // 扫描文件夹
-        async function scanFolder() {
-            const folderPath = sourceFolderPath();
-
-            if (!folderPath) {
-                showAlert('folderAlert', '请输入文件夹路径。', 'error');
-                return;
-            }
-
-            clearFolderScan();
-            try {
-                const data = await requestJson('/api/scan_folder', {folder_path: folderPath});
-                if (folderPath !== sourceFolderPath()) return;
-                if (!Array.isArray(data?.images)) {
-                    throw new Error('扫描结果缺少图片列表，请重启工具后再试。');
-                }
-                const folders = groupScannedImages(data.images);
-                scanResults = {images: data.images, folder_path: folderPath};
-
-                document.getElementById('imageCount').textContent = data.count;
-                document.getElementById('folderInfo').hidden = false;
-                document.getElementById('pendingCount').textContent = data.count;
-
-                // 显示文件夹树形结构
-                const folderTree = document.getElementById('folderTree');
-                const heading = document.createElement('strong');
-                heading.textContent = '目录结构';
-                folderTree.replaceChildren(heading);
-
-                for (const [folder, files] of folders) {
-                    const label = document.createElement('div');
-                    label.className = 'folder-item folder';
-                    label.textContent = `${folder === '.' ? '根目录' : folder}（${files.length} 张）`;
-                    folderTree.appendChild(label);
-                    for (const file of files) {
-                        const row = document.createElement('div');
-                        row.className = 'folder-item file';
-                        row.textContent = file;
-                        folderTree.appendChild(row);
-                    }
-                }
-
-                folderTree.hidden = !data.count;
-            } catch (e) {
-                showAlert('folderAlert', e.message, 'error');
-            }
-        }
-
-        // 开始处理
-        async function startProcessing(sample = false) {
-            if (isProcessing) return;
-
-            const source = sourceFolderPath();
-            if (!scanResults?.images.length || scanResults.folder_path !== source) {
-                showAlert('folderAlert', '请先扫描包含图片的源文件夹。', 'error');
-                return;
-            }
-
-            const config = {
-                api_key: document.getElementById('apiKey').value.trim(),
-                base_url: document.getElementById('baseUrl').value.trim(),
-                vision_model: document.getElementById('visionModel').value || currentConfig.vision_model,
-                image_model: document.getElementById('imageModel').value || currentConfig.image_model,
-                max_workers: Number(document.getElementById('maxWorkers').value),
-                skip_human: document.getElementById('skipHumanImages').checked,
-                preset: document.getElementById('editPreset').value,
-                brand_text: document.getElementById('brandText').value.trim(),
-                custom_requirements: document.getElementById('customRequirements').value.trim(),
-            };
-            if (!config.api_key || !config.base_url) {
-                showAlert('folderAlert', '请先在 API 设置中填写 API Key 和 Base URL。', 'error');
-                return;
-            }
-            if (config.preset === 'custom' && !config.custom_requirements) {
-                showAlert('folderAlert', '请填写自定义要求。', 'error');
-                document.getElementById('customRequirements').focus();
-                return;
-            }
-
-            setProcessing(true);
-            try {
-                const data = await requestJson('/api/process_folder', {
-                    config,
-                    source_dir: scanResults.folder_path,
-                    images: sample ? scanResults.images.slice(0, 1) : scanResults.images,
-                    output_dir: document.getElementById('outputDir').value.trim(),
-                    skip_human_dir: document.getElementById('skipHumanDir').value.trim(),
-                });
-                currentTaskId = data.task_id;
-                document.getElementById('taskOutput').textContent = `本次输出目录：${data.output_dir}`;
-                updateTaskMetrics(emptyTaskStats, 0);
-                document.getElementById('progressText').textContent = '正在处理…';
-                pollTaskStatus();
-            } catch (e) {
-                setProcessing(false);
-                showAlert('folderAlert', e.message, 'error');
-            }
-        }
-
-        function setProcessing(running) {
-            isProcessing = running;
-            document.getElementById('startSample').disabled = running;
-            document.getElementById('startBatch').disabled = running;
-        }
-
-        function updateTaskMetrics(stats, total) {
-            const counters = {
-                successCount: stats.SUCCESS,
-                failedCount: stats.FAILED,
-                skippedCount: stats.SKIPPED,
-                monitorSuccess: stats.SUCCESS,
-                monitorFailed: stats.FAILED,
-                monitorSkipped: stats.SKIPPED,
-                monitorBlocked: stats.BLOCKED,
-            };
-            Object.entries(counters).forEach(([id, value]) => {
-                document.getElementById(id).textContent = value;
-            });
-            const finished = Object.values(stats).reduce((sum, count) => sum + count, 0);
-            const percentage = total ? Math.round(finished * 100 / total) : 0;
-            document.getElementById('progressFill').style.width = `${percentage}%`;
-            document.getElementById('progressBar').setAttribute('aria-valuenow', percentage);
-            document.getElementById('totalProcessed').textContent = finished;
-            const attempted = finished - stats.SKIPPED;
-            document.getElementById('successRate').textContent = attempted ? `${Math.round(stats.SUCCESS * 100 / attempted)}%` : '—';
-            document.getElementById('totalCost').textContent = `$${(stats.SUCCESS * costPerRedraw).toFixed(2)}`;
-            document.querySelectorAll('[data-distribution]').forEach(segment => {
-                const count = stats[segment.dataset.distribution];
-                segment.style.width = `${finished ? count * 100 / finished : 0}%`;
-            });
-            return finished;
-        }
-
-        // 轮询任务状态
-        async function pollTaskStatus(auto = true) {
-            const taskId = currentTaskId;
-            if (!taskId) return;
-
-            try {
-                const task = await requestJson(`/api/task/${taskId}`);
-                if (taskId !== currentTaskId) return;
-
-                const processed = updateTaskMetrics(task.stats, task.total);
-
-                // 更新日志
-                const logsDiv = document.getElementById('folderLogs');
-                const statusStyles = {SUCCESS: 'success', FAILED: 'error', SKIPPED: 'warning', BLOCKED: 'warning'};
-                const statusLabels = {SUCCESS: '成功', FAILED: '失败', SKIPPED: '跳过', BLOCKED: '拦截'};
-                logsDiv.replaceChildren(...task.logs.map(log => {
-                    const row = document.createElement('div');
-                    row.className = `log-item ${statusStyles[log.status]}`;
-                    row.textContent = `${statusLabels[log.status]} · ${log.message}`;
-                    return row;
-                }));
-                logsDiv.scrollTop = logsDiv.scrollHeight;
-
-                const progressText = document.getElementById('progressText');
-                if (task.status === 'completed' || task.status === 'failed') {
-                    setProcessing(false);
-                    const blocked = task.stats.BLOCKED ? ` · 拦截 ${task.stats.BLOCKED}` : '';
-                    progressText.textContent = task.error || `处理完成 · ${processed}/${task.total}${blocked}`;
-                    if (document.getElementById('preview').classList.contains('active')) loadPreview();
-                } else {
-                    progressText.textContent = `处理中… ${processed}/${task.total}`;
-                    if (auto) setTimeout(pollTaskStatus, 1000);
-                }
-            } catch (e) {
-                if (taskId !== currentTaskId) return;
-                if (e.status === 404) {
-                    setProcessing(false);
-                    document.getElementById('progressText').textContent = '找不到当前任务，请重新提交。';
-                } else if (auto) {
-                    setTimeout(pollTaskStatus, 2000);
-                }
-            }
-        }
-
-        // 验证 API 并获取模型列表
-        async function verifyAndLoadModels() {
-            const apiKey = document.getElementById('apiKey').value.trim();
-            const baseUrl = document.getElementById('baseUrl').value.trim();
-
-            if (!apiKey || !baseUrl) {
-                showAlert('configAlert', '请填写 API Key 和 Base URL。', 'error');
-                return;
-            }
-
-            showAlert('configAlert', '正在连接并获取模型列表…');
-
-            try {
-                // 先验证连接
-                await requestJson('/api/verify', {api_key: apiKey, base_url: baseUrl});
-
-                // 再拉取模型列表
-                const data = await requestJson('/api/models', {api_key: apiKey, base_url: baseUrl});
-
-                populateModelSelects(data);
-
-                currentConfig.api_key = apiKey;
-                currentConfig.base_url = baseUrl;
-
-                const total = data.all.length;
-                showAlert('configAlert', `连接成功，共获取 ${total} 个模型。`, 'success');
-                document.getElementById('modelCount').textContent =
-                    `图像模型 ${data.image_models.length} 个 · 视觉模型 ${data.vision_models.length} 个 · 其他 ${data.other_models.length} 个`;
-            } catch (e) {
-                showAlert('configAlert', e.message, 'error');
-            }
-        }
-
-        // 填充模型下拉框
-        function populateModelSelects(data) {
-            const visionSel = document.getElementById('visionModel');
-            const imageSel = document.getElementById('imageModel');
-
-            // 分类模型：视觉模型优先，其次全部
-            visionSel.innerHTML = '';
-            if (data.vision_models.length) {
-                const g1 = document.createElement('optgroup');
-                g1.label = '── 视觉/多模态模型 ──';
-                data.vision_models.forEach(m => {
-                    const opt = new Option(m, m);
-                    if (m.includes('gpt-4o-mini')) opt.selected = true;
-                    g1.appendChild(opt);
-                });
-                visionSel.appendChild(g1);
-            }
-            if (data.other_models.length) {
-                const g2 = document.createElement('optgroup');
-                g2.label = '── 其他模型 ──';
-                data.other_models.forEach(m => g2.appendChild(new Option(m, m)));
-                visionSel.appendChild(g2);
-            }
-
-            // 重绘模型：图像模型优先，其次全部
-            imageSel.innerHTML = '';
-            if (data.image_models.length) {
-                const g3 = document.createElement('optgroup');
-                g3.label = '── 图像生成/编辑模型 ──';
-                data.image_models.forEach(m => {
-                    const opt = new Option(m, m);
-                    if (m.toLowerCase().includes('gpt-image')) opt.selected = true;
-                    g3.appendChild(opt);
-                });
-                imageSel.appendChild(g3);
-            }
-            if (data.other_models.length) {
-                const g4 = document.createElement('optgroup');
-                g4.label = '── 其他模型 ──';
-                data.other_models.forEach(m => g4.appendChild(new Option(m, m)));
-                imageSel.appendChild(g4);
-            }
-            if (!data.image_models.length && !data.other_models.length) {
-                data.all.forEach(m => imageSel.appendChild(new Option(m, m)));
-            }
-
-            // 同步到 currentConfig
-            currentConfig.vision_model = visionSel.value;
-            currentConfig.image_model = imageSel.value;
-        }
-
-        // 保存配置
-        async function saveConfig() {
-            const config = {
-                api_key: document.getElementById('apiKey').value,
-                base_url: document.getElementById('baseUrl').value,
-                vision_model: document.getElementById('visionModel').value,
-                image_model: document.getElementById('imageModel').value,
-                max_workers: parseInt(document.getElementById('maxWorkers').value),
-                skip_human: document.getElementById('skipHumanImages').checked,
-            };
-
-            if (!config.vision_model || !config.image_model) {
-                showAlert('configAlert', '请先验证连接并选择模型。', 'error');
-                return;
-            }
-
-            try {
-                await requestJson('/api/config', config);
-                currentConfig = config;
-                showAlert('configAlert', '当前会话的配置已更新。', 'success');
-            } catch (e) {
-                showAlert('configAlert', '保存失败。', 'error');
-            }
-        }
-
-        // 加载预览
-        async function loadPreview() {
-            const container = document.getElementById('previewContainer');
-            const taskId = currentTaskId;
-            if (!taskId) {
-                container.classList.add('preview-placeholder');
-                container.textContent = '提交任务后可在这里查看成品。';
-                return;
-            }
-            try {
-                const data = await requestJson(`/api/outputs/${taskId}`);
-                if (taskId !== currentTaskId) return;
-
-                if (!data.files.length) {
-                    container.classList.add('preview-placeholder');
-                    container.textContent = '本次任务暂无可预览的图片。';
-                    return;
-                }
-
-                const files = data.files.map(path => {
-                    const parts = path.split('/');
-                    const name = parts.pop();
-                    return {name, path, folder: parts.join('/') || '.'};
-                });
-                const filterSelect = document.getElementById('filterFolder');
-                const folders = [...new Set(files.map(file => file.folder))];
-                const selected = folders.includes(filterSelect.value) ? filterSelect.value : '';
-                filterSelect.replaceChildren(new Option('所有文件', ''), ...folders.map(folder => new Option(folder, folder)));
-                filterSelect.value = selected;
-
-                const grid = document.createElement('div');
-                grid.className = 'result-grid';
-                grid.append(...files.filter(file => !selected || file.folder === selected).map(file => {
-                    const link = document.createElement('a');
-                    link.href = `/api/preview/${taskId}/${file.path.split('/').map(encodeURIComponent).join('/')}`;
-                    link.target = '_blank';
-                    link.rel = 'noopener';
-                    const image = new Image();
-                    image.src = link.href;
-                    image.loading = 'lazy';
-                    image.alt = `预览 ${file.name}`;
-                    link.append(image, file.name);
-                    return link;
-                }));
-                container.classList.remove('preview-placeholder');
-                container.replaceChildren(grid);
-            } catch (e) {
-                if (taskId === currentTaskId) {
-                    container.classList.add('preview-placeholder');
-                    container.textContent = '预览加载失败，请重新打开预览页。';
-                }
-            }
-        }
-
-        // 刷新统计
-        function refreshStats() {
-            if (currentTaskId) {
-                pollTaskStatus(false);
-            }
-        }
-
-        // 切换 Tab
-        function switchTab(tabName, button) {
-            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
-            document.querySelectorAll('.nav-button').forEach(el => {
-                el.classList.remove('active');
-                el.removeAttribute('aria-current');
-            });
-
-            document.getElementById(tabName).classList.add('active');
-            button.classList.add('active');
-            button.setAttribute('aria-current', 'page');
-            window.scrollTo(0, 0);
-
-            if (tabName === 'preview') {
-                loadPreview();
-            }
-        }
-
-        // 显示提示
-        function showAlert(elementId, message, type = 'info') {
-            const el = document.getElementById(elementId);
-            const alert = document.createElement('div');
-            alert.className = `alert ${type}`;
-            alert.setAttribute('role', 'status');
-            alert.textContent = message;
-            el.replaceChildren(alert);
-            setTimeout(() => alert.remove(), 5000);
-        }
-
-        // 重置文件夹
-        function resetFolder() {
-            document.getElementById('folderPath').value = './raw_images';
-            clearFolderScan();
-            document.getElementById('editPreset').value = 'standard';
-            document.getElementById('brandText').value = '';
-            document.getElementById('customRequirements').value = '';
-            updatePresetHint();
-        }
-
-        // 清空
-        function clearAll() {
-            if (isProcessing) return;
-            if (confirm('清空当前会话里的输入和任务记录？')) {
-                resetFolder();
-                currentTaskId = null;
-                updateTaskMetrics(emptyTaskStats, 0);
-                document.getElementById('progressText').textContent = '准备就绪';
-                document.getElementById('taskOutput').textContent = '';
-                document.getElementById('folderLogs').innerHTML = '<p class="empty-text">任务提交后，日志会显示在这里。</p>';
-                loadPreview();
-                document.getElementById('navFolder').click();
-                showAlert('folderAlert', '当前会话已清空。', 'success');
-            }
-        }
-    </script>
-</body>
+    <nav aria-label="工作台导航" class="sidebar-nav">
+     <button aria-controls="folder" aria-current="page" class="nav-button active" data-tab="folder" id="navFolder" type="button">
+      <span aria-hidden="true" class="nav-icon">
+       ▦
+      </span>
+      批量工作台
+     </button>
+     <button aria-controls="monitor" class="nav-button" data-tab="monitor" id="navMonitor" type="button">
+      <span aria-hidden="true" class="nav-icon">
+       ◷
+      </span>
+      任务监控
+     </button>
+     <button aria-controls="preview" class="nav-button" data-tab="preview" id="navPreview" type="button">
+      <span aria-hidden="true" class="nav-icon">
+       ▧
+      </span>
+      成品预览
+     </button>
+     <button aria-controls="config" class="nav-button" data-tab="config" id="navConfig" type="button">
+      <span aria-hidden="true" class="nav-icon">
+       ⚙
+      </span>
+      API 设置
+     </button>
+     <button class="nav-button" id="historyButton" type="button">
+      批次历史
+     </button>
+     <button class="nav-button" id="newSession" type="button">
+      新建批次
+     </button>
+    </nav>
+   </aside>
+   <main class="content">
+    <div id="notice">
+    </div>
+    <section aria-labelledby="workbenchTitle" class="tab-content active" id="folder">
+     <header class="hero">
+      <div class="hero-copy">
+       <h1 id="workbenchTitle">
+        电商主图工作台
+       </h1>
+       <p>
+        从素材扫描、试跑到批量重绘，在同一个工作区完成。
+       </p>
+       <span class="hero-format">
+        批量重绘 · 品牌保留 · 原图对比
+       </span>
+      </div>
+     </header>
+     <div class="workbench">
+      <div class="stack controls">
+       <section class="panel">
+        <div class="field">
+         <label for="taskLabel">
+          批次名称
+         </label>
+         <input id="taskLabel" maxlength="120" placeholder="例如：十二月产品棚拍"/>
+        </div>
+        <h2>
+         源素材
+        </h2>
+        <div class="drop-area" id="dropArea">
+         <p>
+          拖入图片，或选择本机文件
+         </p>
+         <div class="form-actions">
+          <label class="button secondary">
+           选择图片
+           <input accept="image/png,image/jpeg,image/webp" hidden="" id="fileInput" multiple="" type="file"/>
+          </label>
+          <label class="button secondary">
+           选择文件夹
+           <input hidden="" id="folderInput" multiple="" type="file" webkitdirectory=""/>
+          </label>
+         </div>
+        </div>
+        <div class="field">
+         <label for="folderPath">
+          服务器 / 本机目录
+         </label>
+         <div class="source-row">
+          <input id="folderPath" placeholder="输入运行工具的电脑可访问的目录" value="./raw_images"/>
+          <button class="button secondary" id="scan">
+           扫描
+          </button>
+          {% if local_folder_picker %}
+          <button class="button secondary" id="browseSourceFolder" type="button">
+           浏览目录
+          </button>
+          {% endif %}
+         </div>
+        </div>
+        <p class="field-hint">
+         支持 JPG、PNG、WebP，中文目录。导入后自动保留素材快照。
+        </p>
+       </section>
+       <section class="panel">
+        <div class="panel-heading">
+         <h2>
+          出图要求
+         </h2>
+        </div>
+        <div class="field-grid">
+         <div class="field">
+          <label for="editPreset">
+           出图预设
+          </label>
+          <select id="editPreset">
+          </select>
+          <p class="field-hint" id="presetDescription">
+          </p>
+         </div>
+         <div id="backgroundFields">
+          <label>
+           背景风格
+          </label>
+          <div class="style-grid" id="backgroundStyles">
+          </div>
+          <div class="field" hidden="" id="colorField">
+           <label for="backgroundColor">
+            背景颜色
+           </label>
+           <input id="backgroundColor" type="color"/>
+          </div>
+          <div class="field" hidden="" id="surfaceField">
+           <label for="surface">
+            自然材质
+           </label>
+           <select id="surface">
+            <option value="wood">
+             木纹
+            </option>
+            <option value="stone">
+             石材
+            </option>
+           </select>
+          </div>
+         </div>
+         <div class="field" hidden="" id="sceneField">
+          <label for="scene">
+           场景
+          </label>
+          <select id="scene">
+           <option value="desk">
+            桌面
+           </option>
+           <option value="home">
+            家居
+           </option>
+           <option value="outdoor">
+            户外
+           </option>
+          </select>
+         </div>
+         <div class="field">
+          <label for="brandText">
+           品牌 / 型号原文
+          </label>
+          <input id="brandText" maxlength="300" placeholder="原素材已有品牌的准确拼写"/>
+         </div>
+         <div class="field">
+          <label for="customRequirements">
+           自定义要求
+          </label>
+          <textarea id="customRequirements" maxlength="2000" rows="3"></textarea>
+         </div>
+         <label class="checkbox">
+          <input id="smartDecoration" type="checkbox"/>
+          智能装饰
+         </label>
+         <div class="field" id="decorationField">
+          <label for="decorationLevel">
+           装饰强度
+          </label>
+          <select id="decorationLevel">
+           <option value="light">
+            轻量
+           </option>
+           <option value="medium">
+            适中
+           </option>
+           <option value="rich">
+            丰富
+           </option>
+          </select>
+         </div>
+         <label class="checkbox">
+          <input id="skipHumanImages" type="checkbox"/>
+          跳过真人模特图片
+         </label>
+         <label class="checkbox">
+          <input id="keepOriginalName" type="checkbox"/>
+          保留原文件名
+         </label>
+        </div>
+       </section>
+       <details class="panel output-settings">
+        <summary class="panel-summary">
+         输出设置
+        </summary>
+        <div class="field-grid">
+         <div class="field-grid split">
+          <div class="field">
+           <label for="outputDir">
+            输出目录
+           </label>
+           <input id="outputDir" spellcheck="false" type="text" value="./output_main_webp"/>
+          </div>
+          <div class="field">
+           <label for="skipHumanDir">
+            真人图隔离目录
+           </label>
+           <input id="skipHumanDir" spellcheck="false" type="text" value="./skipped_human"/>
+          </div>
+         </div>
+         <p class="field-hint">
+          结果保留源目录的子文件夹结构。
+         </p>
+        </div>
+        <div class="field-grid split">
+         <div class="field">
+          <label for="aspectRatio">
+           画面比例
+          </label>
+          <select id="aspectRatio">
+          </select>
+         </div>
+         <div class="field">
+          <label for="resolution">
+           分辨率
+          </label>
+          <select id="resolution">
+           <option>
+            1K
+           </option>
+           <option>
+            2K
+           </option>
+           <option>
+            4K
+           </option>
+          </select>
+         </div>
+         <div class="field">
+          <label for="format">
+           格式
+          </label>
+          <select id="format">
+           <option value="webp">
+            WebP
+           </option>
+           <option value="png">
+            PNG
+           </option>
+           <option value="jpg">
+            JPG
+           </option>
+          </select>
+         </div>
+         <div class="field">
+          <label for="quality">
+           输出质量
+          </label>
+          <input id="quality" max="100" min="1" type="number"/>
+         </div>
+        </div>
+        <p class="field-hint">
+         模型须支持所选尺寸。输出按比例留边，避免拉伸产品。
+        </p>
+       </details>
+      </div>
+      <div class="stack">
+       <section aria-labelledby="batchHeading" class="panel summary-panel">
+        <div class="panel-heading">
+         <h2 id="batchHeading">
+          运行概览
+         </h2>
+         <span class="field-hint" id="counts">
+         </span>
+        </div>
+        <div class="summary-metrics">
+         <div class="summary-metric">
+          <span class="metric-label">
+           已扫描
+          </span>
+          <strong class="metric-value" id="pendingCount">
+           0
+          </strong>
+         </div>
+         <div class="summary-metric">
+          <span class="metric-label">
+           成功
+          </span>
+          <strong class="metric-value success" id="successCount">
+           0
+          </strong>
+         </div>
+         <div class="summary-metric">
+          <span class="metric-label">
+           失败
+          </span>
+          <strong class="metric-value error" id="failedCount">
+           0
+          </strong>
+         </div>
+         <div class="summary-metric">
+          <span class="metric-label">
+           跳过
+          </span>
+          <strong class="metric-value" id="skippedCount">
+           0
+          </strong>
+         </div>
+        </div>
+        <p class="progress-label" id="progressText" role="status">
+         准备就绪
+        </p>
+        <div aria-label="任务进度" aria-valuenow="0" class="progress-bar" id="progressBar" role="progressbar">
+         <div class="progress-fill" id="progressFill">
+         </div>
+        </div>
+        <p class="task-output" id="taskOutput">
+        </p>
+        <div class="run-actions">
+         <button class="button primary" data-run="batch" id="startBatch" type="button">
+          开始批量处理
+         </button>
+         <button class="button secondary" data-run="sample" id="startSample" type="button">
+          试跑首张
+         </button>
+         <button class="button secondary" id="retry">
+          重试失败
+         </button>
+         <button class="button secondary" disabled="" id="stop">
+          停止提交
+         </button>
+         <a class="button secondary" hidden="" id="downloadBatch">
+          下载本批成品
+         </a>
+        </div>
+       </section>
+       <section aria-labelledby="logsHeading" class="panel">
+        <div class="panel-heading">
+         <h2 id="logsHeading">
+          处理日志
+         </h2>
+        </div>
+        <div class="logs-container" id="folderLogs">
+         <p class="empty-text">
+          任务提交后，日志会显示在这里。
+         </p>
+        </div>
+       </section>
+      </div>
+     </div>
+     <section class="panel items-panel">
+      <div class="panel-heading">
+       <h2>
+        素材与成品
+       </h2>
+       <div class="field">
+        <label for="statusFilter">
+         状态筛选
+        </label>
+        <select id="statusFilter">
+         <option value="">
+          全部
+         </option>
+         <option value="pending">
+          待处理
+         </option>
+         <option value="processing">
+          处理中
+         </option>
+         <option value="completed">
+          成功
+         </option>
+         <option value="failed">
+          失败
+         </option>
+         <option value="skipped">
+          跳过
+         </option>
+        </select>
+       </div>
+      </div>
+      <div aria-live="off" class="workshop-items" id="items">
+       <p class="empty-text">
+        导入图片后，可以逐张修正识别结果、对比和重试。
+       </p>
+      </div>
+     </section>
+    </section>
+    <section aria-labelledby="monitorTitle" class="tab-content" id="monitor">
+     <header class="page-header">
+      <h1 id="monitorTitle">
+       任务监控
+      </h1>
+      <p>
+       查看当前批次的处理结果和重绘费用估算。
+      </p>
+     </header>
+     <div class="monitor-metrics">
+      <div class="panel">
+       <span class="metric-label">
+        成功
+       </span>
+       <strong class="metric-value success" id="monitorSuccess">
+        0
+       </strong>
+      </div>
+      <div class="panel">
+       <span class="metric-label">
+        失败
+       </span>
+       <strong class="metric-value error" id="monitorFailed">
+        0
+       </strong>
+      </div>
+      <div class="panel">
+       <span class="metric-label">
+        跳过
+       </span>
+       <strong class="metric-value" id="monitorSkipped">
+        0
+       </strong>
+      </div>
+      <div class="panel">
+       <span class="metric-label">
+        拦截
+       </span>
+       <strong class="metric-value warning" id="monitorBlocked">
+        0
+       </strong>
+      </div>
+     </div>
+     <div class="settings-grid">
+      <section aria-labelledby="distributionHeading" class="panel">
+       <div class="panel-heading">
+        <h2 id="distributionHeading">
+         结果分布
+        </h2>
+        <button class="button subtle" id="refreshMonitor" type="button">
+         刷新统计
+        </button>
+       </div>
+       <div aria-hidden="true" class="distribution">
+        <span class="success" data-distribution="SUCCESS">
+        </span>
+        <span class="error" data-distribution="FAILED">
+        </span>
+        <span class="skipped" data-distribution="SKIPPED">
+        </span>
+        <span class="blocked" data-distribution="BLOCKED">
+        </span>
+       </div>
+       <div aria-hidden="true" class="legend">
+        <span class="success">
+         成功
+        </span>
+        <span class="error">
+         失败
+        </span>
+        <span class="skipped">
+         跳过
+        </span>
+        <span class="blocked">
+         拦截
+        </span>
+       </div>
+      </section>
+      <section aria-labelledby="summaryHeading" class="panel">
+       <div class="panel-heading">
+        <h2 id="summaryHeading">
+         任务汇总
+        </h2>
+       </div>
+       <dl class="stat-list">
+        <div>
+         <dt>
+          已处理
+         </dt>
+         <dd id="totalProcessed">
+          0
+         </dd>
+        </div>
+        <div>
+         <dt>
+          成功率
+         </dt>
+         <dd id="successRate">
+          —
+         </dd>
+        </div>
+        <div>
+         <dt>
+          重绘费用估算
+         </dt>
+         <dd id="totalCost">
+          $0.00
+         </dd>
+        </div>
+       </dl>
+       <p class="field-hint">
+        每张成功重绘按 $0.04 估算，分类另计。
+       </p>
+      </section>
+     </div>
+    </section>
+    <section aria-labelledby="previewTitle" class="tab-content" id="preview">
+     <header class="page-header">
+      <h1 id="previewTitle">
+       成品预览
+      </h1>
+      <p>
+       成品与当前批次共用，点击可放大对比和下载。
+      </p>
+     </header>
+     <div class="panel">
+      <div class="panel-heading">
+       <div class="field filter-field">
+        <label for="filterFolder">
+         筛选文件夹
+        </label>
+        <select id="filterFolder">
+         <option value="">
+          所有文件
+         </option>
+        </select>
+       </div>
+      </div>
+      <div class="preview-placeholder" id="previewContainer">
+       运行任务后在这里查看成品。
+      </div>
+     </div>
+    </section>
+    <section aria-labelledby="configTitle" class="tab-content" id="config">
+     <header class="page-header">
+      <h1 id="configTitle">
+       API 设置
+      </h1>
+      <p>
+       配置重绘服务、分类模型和并发数。
+      </p>
+     </header>
+     <div class="settings-grid">
+      <section aria-labelledby="connectionHeading" class="panel settings-panel">
+       <div class="panel-heading">
+        <h2 id="connectionHeading">
+         连接
+        </h2>
+       </div>
+       <div class="field-grid">
+        <div class="field">
+         <label for="apiKey">
+          API Key
+         </label>
+         <input autocomplete="off" id="apiKey" placeholder="输入 API Key" type="password"/>
+        </div>
+        <div class="field">
+         <label for="baseUrl">
+          Base URL
+         </label>
+         <input id="baseUrl" placeholder="https://your-domain.com/v1" spellcheck="false" type="text"/>
+        </div>
+       </div>
+       <button class="button secondary" id="modelsButton" type="button">
+        验证并获取模型
+       </button>
+       <p class="field-hint" id="modelCount">
+       </p>
+       <datalist id="models">
+       </datalist>
+      </section>
+      <section aria-labelledby="modelsHeading" class="panel settings-panel">
+       <div class="panel-heading">
+        <h2 id="modelsHeading">
+         模型与并发
+        </h2>
+       </div>
+       <div class="field-grid">
+        <div class="field">
+         <label for="visionModel">
+          分类模型
+         </label>
+         <select aria-label="视觉识别模型" id="visionModel">
+         </select>
+        </div>
+        <div class="field">
+         <label for="imageModel">
+          重绘模型
+         </label>
+         <select aria-label="重绘模型" id="imageModel">
+         </select>
+        </div>
+        <div class="field">
+         <label for="maxWorkers">
+          并发数
+         </label>
+         <select id="maxWorkers">
+          <option value="1">
+           1
+          </option>
+          <option value="2">
+           2
+          </option>
+          <option selected="" value="3">
+           3
+          </option>
+          <option value="5">
+           5
+          </option>
+          <option value="10">
+           10
+          </option>
+         </select>
+        </div>
+       </div>
+       <button class="button primary" id="saveConfig" type="button">
+        保存配置
+       </button>
+      </section>
+     </div>
+    </section>
+   </main>
+  </div>
+  <dialog id="modal">
+   <div class="panel-heading">
+    <h2 id="modalTitle">
+    </h2>
+    <button class="button secondary" id="closeModal">
+     关闭
+    </button>
+   </div>
+   <div id="modalBody">
+   </div>
+  </dialog>
+  <script src="/static/workshop.js" type="module">
+  </script>
+ </body>
 </html>

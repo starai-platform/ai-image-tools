@@ -82,6 +82,7 @@ a { color: inherit; }
 
 .sidebar-nav { display: grid; gap: 7px; }
 .nav-button, .sidebar-reset {
+    text-decoration: none;
     display: flex;
     align-items: center;
     gap: 11px;

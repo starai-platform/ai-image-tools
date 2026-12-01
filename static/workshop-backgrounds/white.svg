@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 540" role="img" aria-labelledby="title description">
+<title id="title">纯白柔影风格示例</title>
+<desc id="description">同一款中性瓶装产品的纯白背景 / 无缝空间 / 自然柔影矢量示意。仅用于比较背景风格，实际出图以所选模型和源图片为准。</desc>
+
+  <defs>
+    <linearGradient id="bottle" x1="0" y1="0" x2="1" y2=".25"><stop stop-color="#e9ece0"/><stop offset=".25" stop-color="#f4f5ec"/><stop offset=".7" stop-color="#dce3d2"/><stop offset="1" stop-color="#bcc9b5"/></linearGradient>
+    <linearGradient id="cap" x1="0" x2="1"><stop stop-color="#b5bead"/><stop offset=".27" stop-color="#dde1d6"/><stop offset=".72" stop-color="#bbc6b0"/><stop offset="1" stop-color="#99a68e"/></linearGradient>
+    <filter id="productShadow" x="-30%" y="-15%" width="170%" height="145%"><feDropShadow dx="8" dy="9" stdDeviation="7" flood-color="#19291a" flood-opacity=".12"/></filter>
+    <filter id="blur"><feGaussianBlur stdDeviation="10"/></filter>
+    <filter id="softBlur"><feGaussianBlur stdDeviation="28"/></filter>
+    <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".6" numOctaves="3" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>
+    <linearGradient id="stoneFace" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#cccfc9"/><stop offset="1" stop-color="#b2b8ae"/></linearGradient>
+    <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#d5b996"/><stop offset="1" stop-color="#b9946d"/></linearGradient>
+  </defs>
+<defs><linearGradient id="bg" x2="0" y2="1"><stop stop-color="#fff"/><stop offset=".7" stop-color="#fff"/><stop offset="1" stop-color="#f2f3ef"/></linearGradient></defs><rect width="720" height="540" fill="url(#bg)"/><ellipse cx="392" cy="410" rx="93" ry="12" fill="#7e8979" opacity=".18" filter="url(#blur)"/><path d="M409 395L505 420L445 435L338 413Z" fill="#aab1a4" opacity=".12" filter="url(#blur)"/>
+
+  <g id="product" filter="url(#productShadow)">
+    <path d="M307 207C307 192 318 186 326 184H394C402 186 413 192 413 207L425 378C426 394 416 403 402 403H318C304 403 294 394 295 378Z" fill="url(#bottle)" stroke="#bec5bd" stroke-width="1.2"/>
+    <path d="M309 211C309 199 317 194 324 192L315 376C315 385 317 391 322 395H313C304 393 301 385 302 376Z" fill="white" opacity=".57"/>
+    <path d="M406 211L417 377C417 386 414 392 408 395" fill="none" stroke="#9aa69a" stroke-width="3" opacity=".3"/>
+    <rect x="318" y="143" width="84" height="56" rx="9" fill="url(#cap)" stroke="#aeb6ab"/>
+    <path d="M325 151V190M333 149V192M341 148V192M349 148V192M357 148V192M365 148V192M373 148V192M381 149V192M389 151V190" stroke="#8e9a88" stroke-opacity=".28" stroke-width="1.4"/>
+    <path d="M326 146H391" stroke="white" stroke-opacity=".6" stroke-width="2.5" stroke-linecap="round"/>
+    <rect x="309" y="265" width="102" height="91" rx="2" fill="#f3f1e9" stroke="#d5d9cf" stroke-width=".7"/>
+    <path d="M322 280H398" stroke="#cad0c3" stroke-width=".7"/>
+    <text x="360" y="302" text-anchor="middle" font-size="20" letter-spacing="4" fill="#465347" font-family="Georgia,serif">FORM</text>
+    <text x="360" y="321" text-anchor="middle" font-size="8" letter-spacing="2.8" fill="#6e7c68">DAILY ESSENTIAL</text>
+    <path d="M344 336H376" stroke="#adb8a6" stroke-width=".7"/>
+    <text x="360" y="346" text-anchor="middle" font-size="7" letter-spacing="1.7" fill="#7e8977">100 mL / 3.4 FL.OZ.</text>
+    <path d="M312 387Q360 393 409 387" fill="none" stroke="#e8ece0" stroke-width="2"/>
+  </g>
+<g font-family="Inter,Segoe UI,PingFang SC,Microsoft YaHei,sans-serif" fill="#53614f"><text x="40" y="44" font-size="10" letter-spacing="2.1" opacity=".7">IMAGE WORKSHOP / STYLE STUDY</text><text x="40" y="77" font-size="23" font-weight="500">纯白柔影</text><text x="40" y="99" font-size="9" letter-spacing="1.7" opacity=".65">SEAMLESS WHITE</text><text x="40" y="514" font-size="10" opacity=".75">纯白背景 / 无缝空间 / 自然柔影</text><text x="680" y="514" text-anchor="end" font-size="10" opacity=".65">风格示意</text></g>
+</svg>
+
